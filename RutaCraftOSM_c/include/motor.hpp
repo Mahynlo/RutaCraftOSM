@@ -9,6 +9,7 @@
 #include "ruta.hpp"
 #include "types.hpp"
 
+#include <cmath>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -18,16 +19,25 @@ namespace rutacraft {
 
 using json = nlohmann::json;
 
-// Interpreta un array JSON [[lat, lon], ...]; ignora elementos mal formados
+// Interpreta un array JSON [[lat, lon], ...]. Un elemento mal formado es un error: descartarlo en
+// silencio movería los índices de "orden" respecto a la entrada.
 inline std::vector<Coordenada> puntos_desde_json(const json& j_puntos) {
+    if (!j_puntos.is_array()) {
+        throw ErrorRuta(CodigoError::EntradaInvalida, "Los puntos deben ser un array de coordenadas [lat, lon]");
+    }
     std::vector<Coordenada> puntos;
-    if (j_puntos.is_array()) {
-        puntos.reserve(j_puntos.size());
-        for (const auto& item : j_puntos) {
-            if (item.is_array() && item.size() == 2 && item[0].is_number() && item[1].is_number()) {
-                puntos.push_back({item[0].get<double>(), item[1].get<double>()});
-            }
+    puntos.reserve(j_puntos.size());
+    for (size_t i = 0; i < j_puntos.size(); ++i) {
+        const json& item = j_puntos[i];
+        if (!item.is_array() || item.size() != 2 || !item[0].is_number() || !item[1].is_number()) {
+            throw ErrorRuta(CodigoError::EntradaInvalida,
+                            "El punto " + std::to_string(i) + " no es un par [lat, lon] numerico valido");
         }
+        const Coordenada c{item[0].get<double>(), item[1].get<double>()};
+        if (!(std::abs(c.lat) <= 90.0) || !(std::abs(c.lon) <= 180.0)) {
+            throw ErrorRuta(CodigoError::EntradaInvalida, "El punto " + std::to_string(i) + " esta fuera de rango");
+        }
+        puntos.push_back(c);
     }
     return puntos;
 }
@@ -68,7 +78,8 @@ public:
     }
 
     // Protocolo del modo servidor (una petición por línea):
-    //   entrada: {"id": 1, "puntos": [[lat, lon], ...], "optimizar": false, "regresar": false, "fijar_final": false}
+    //   entrada: {"id": 1, "puntos": [[lat, lon], ...], "optimizar": false, "regresar": false, "fijar_final": false,
+    //             "max_ajuste_m": 0}
     //   salida:  {"id": 1, "ok": true, "resultado": {...}}
     //            {"id": 1, "ok": false, "codigo": "SIN_RUTA", "error": "..."}
     // Nunca lanza: cualquier error se devuelve en la respuesta.
@@ -88,6 +99,7 @@ public:
             opciones.optimizar = valor_bool(peticion, "optimizar");
             opciones.regresar = valor_bool(peticion, "regresar");
             opciones.fijar_final = valor_bool(peticion, "fijar_final");
+            opciones.max_ajuste_m = valor_numero(peticion, "max_ajuste_m");
 
             const auto it = peticion.find("puntos");
             const std::vector<Coordenada> puntos = puntos_desde_json(it != peticion.end() ? *it : json::array());
@@ -122,6 +134,16 @@ private:
             throw ErrorRuta(CodigoError::EntradaInvalida, std::string("El campo '") + campo + "' debe ser booleano");
         }
         return it->get<bool>();
+    }
+
+    // Un campo numérico ausente o null es 0; de otro tipo es un error de entrada
+    static double valor_numero(const json& peticion, const char* campo) {
+        const auto it = peticion.find(campo);
+        if (it == peticion.end() || it->is_null()) return 0.0;
+        if (!it->is_number()) {
+            throw ErrorRuta(CodigoError::EntradaInvalida, std::string("El campo '") + campo + "' debe ser numerico");
+        }
+        return it->get<double>();
     }
 };
 

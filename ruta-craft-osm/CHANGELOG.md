@@ -1,5 +1,18 @@
 # Cambios de ruta-craft-osm
 
+## Sin publicar
+
+### Nuevo
+- El resultado incluye `ajuste_m`: la distancia (m) de cada parada de `puntos_gps` al punto del grafo donde se ajustó. Sirve para detectar coordenadas mal capturadas.
+- Opción `maxAjusteM` (`--max-ajuste` en la CLI, `max_ajuste_m` en el modo servidor): una parada más lejos del grafo se rechaza con el nuevo código `FUERA_DE_ZONA` (código de salida 5) en vez de ajustarse a una calle lejana.
+
+### Corregido
+- En el modo servidor, un punto mal formado se descartaba en silencio y los índices de `orden` quedaban corridos respecto a la entrada. Ahora es `ENTRADA_INVALIDA` con el número del punto. También se valida el rango de las coordenadas en `--array`.
+- Motor persistente: al vencer `timeoutMs` el proceso seguía ocupado con el cálculo y las peticiones siguientes esperaban detrás. Ahora el proceso se descarta y la siguiente llamada arranca uno nuevo, como en el motor web.
+- El caché se escribe en un archivo temporal y luego se renombra: si el proceso se interrumpe o dos procesos guardan a la vez, el archivo nunca queda a medias. Si no se puede guardar, la CLI lo avisa en stderr.
+- El lector de grafos RCO2 valida toda la tabla de nombres antes de leerla (un archivo dañado podía leer fuera de rango) y rechaza pesos negativos o no finitos.
+- `--salida` en una carpeta inexistente ahora es un error en vez de ignorarse.
+
 ## 0.2.0
 
 ### Nuevo

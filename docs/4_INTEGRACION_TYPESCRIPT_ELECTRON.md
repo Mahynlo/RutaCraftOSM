@@ -87,6 +87,7 @@ export interface OpcionesOrden {
     optimizar?: boolean;        // Reordenar para minimizar la distancia (la primera parada es el inicio)
     regresarAlInicio?: boolean; // Terminar en el punto de inicio
     fijarFinal?: boolean;       // Al optimizar, mantener la última parada al final
+    maxAjusteM?: number;        // Distancia máxima (m) de una parada a la calle más cercana (FUERA_DE_ZONA si se supera)
 }
 
 export interface CalcularRutaOptions extends OpcionesOrden {
@@ -114,6 +115,7 @@ export interface InstruccionNavegacion {
 
 export interface ResultadoRuta {
     puntos_gps: [number, number][];        // Paradas en orden de visita
+    ajuste_m: number[];                    // Distancia (m) de cada parada de puntos_gps al grafo
     ruta: [number, number][];              // Polilínea completa de la ruta
     distancia_total_m: number;
     distancia_total_km: number;
@@ -145,7 +147,8 @@ Todas las promesas se rechazan con `ErrorRutaCraft`, cuyo `codigo` no cambia ent
 | `ENTRADA_INVALIDA` | Puntos fuera de rango o no numéricos, opciones incompatibles (`regresarAlInicio` + `fijarFinal`) |
 | `GRAFO_INVALIDO` | El grafo no existe o el archivo es inválido |
 | `SIN_RUTA` | Algún tramo entre paradas no tiene camino posible |
-| `TIMEOUT` | Se superó `timeoutMs` |
+| `FUERA_DE_ZONA` | Una parada está más lejos del grafo que `maxAjusteM` (p. ej. una coordenada mal capturada) |
+| `TIMEOUT` | Se superó `timeoutMs`. En el motor persistente el proceso se reinicia: las demás peticiones en curso también se rechazan con `TIMEOUT` |
 | `PLATAFORMA_NO_SOPORTADA` | El paquete no incluye el motor para este sistema operativo y arquitectura |
 | `MOTOR_NO_DISPONIBLE` | El motor no pudo ejecutarse o terminó inesperadamente |
 | `INTERNO` | Error inesperado del motor |
@@ -257,7 +260,7 @@ app.on('before-quit', () => motor.cerrar());
 | Método | Descripción |
 | :--- | :--- |
 | `crearMotorRutas(opciones?)` | Crea el motor. El proceso `cli.exe --serve` se inicia en la primera llamada a `calcular()`. |
-| `motor.calcular(puntos, opciones?)` | Devuelve una `Promise<ResultadoRuta>`. `opciones` acepta `optimizar`, `regresarAlInicio` y `fijarFinal`. Acepta llamadas en paralelo; cada una se rechaza con `ErrorRutaCraft` si falla. |
+| `motor.calcular(puntos, opciones?)` | Devuelve una `Promise<ResultadoRuta>`. `opciones` acepta `optimizar`, `regresarAlInicio`, `fijarFinal` y `maxAjusteM`. Acepta llamadas en paralelo; cada una se rechaza con `ErrorRutaCraft` si falla. |
 | `motor.cerrar()` | Cierra el proceso y guarda el caché en `cachePath` (si `saveCache` no es `false`). Si el proceso termina inesperadamente, la siguiente llamada lo reinicia. |
 
 ### Paso 5: optimizar el orden de las paradas

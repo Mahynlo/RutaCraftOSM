@@ -78,6 +78,7 @@ Todas las promesas se rechazan con `ErrorRutaCraft`, que trae un `codigo` establ
 | `ENTRADA_INVALIDA` | Puntos fuera de rango, no numéricos u opciones incompatibles |
 | `GRAFO_INVALIDO` | El grafo no existe o el archivo está dañado |
 | `SIN_RUTA` | Algún tramo entre paradas no tiene camino posible |
+| `FUERA_DE_ZONA` | Una parada está más lejos del grafo que `maxAjusteM` (p. ej. una coordenada mal capturada) |
 | `TIMEOUT` | Se superó `timeoutMs` (por defecto 30 s) |
 | `PLATAFORMA_NO_SOPORTADA` | El paquete no incluye el motor para este sistema |
 | `MOTOR_NO_DISPONIBLE` | El motor no pudo ejecutarse o terminó inesperadamente |
@@ -105,6 +106,7 @@ try {
 | `saveCache` | ✔ | ✔ | `false` para leer el caché sin guardarlo. |
 | `timeoutMs` | ✔ | ✔ | Tiempo máximo por cálculo (por defecto 30000). |
 | `optimizar`, `regresarAlInicio`, `fijarFinal` | ✔ | (en `calcular`) | Orden de las paradas. |
+| `maxAjusteM` | ✔ | (en `calcular`) | Distancia máxima (m) de cada parada a la calle más cercana; más lejos se rechaza con `FUERA_DE_ZONA`. Sin valor no hay límite. El resultado trae `ajuste_m` con la distancia de cada parada. |
 
 ## Generar el grafo de tu zona
 

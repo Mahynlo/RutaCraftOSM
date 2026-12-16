@@ -185,6 +185,7 @@ $grafo = "..\RutaCraftOSM\grafos\grafo_mazatan_villapesqueira.bin"
 | `--optimizar` | Reordena las paradas para minimizar la distancia (la primera es el inicio). Ver la sección 8. |
 | `--regresar` | Termina la ruta en el punto de inicio (con o sin `--optimizar`). |
 | `--fijar-final` | Con `--optimizar`, mantiene la última parada al final. No se combina con `--regresar`. |
+| `--max-ajuste <m>` | Rechaza (código 5) una parada a más de `<m>` metros de la calle más cercana del grafo. Sin la opción no hay límite. |
 | `--serve` | Modo servidor: carga el grafo una vez y atiende peticiones JSON por stdin, una por línea (ver abajo). El caché se guarda al cerrarse stdin. |
 
 Cualquier otra opción es un error (código 2), para que una opción mal escrita no pase inadvertida.
@@ -192,7 +193,7 @@ Cualquier otra opción es un error (código 2), para que una opción mal escrita
 **Protocolo del modo servidor** (una línea JSON por petición y por respuesta):
 
 ```text
-→ {"id": 1, "puntos": [[lat, lon], ...], "optimizar": false, "regresar": false, "fijar_final": false}
+→ {"id": 1, "puntos": [[lat, lon], ...], "optimizar": false, "regresar": false, "fijar_final": false, "max_ajuste_m": 0}
 ← {"id": 1, "ok": true, "resultado": {...}}
 ← {"id": 1, "ok": false, "codigo": "SIN_RUTA", "error": "No se encontro ruta entre ..."}
 ```
@@ -212,6 +213,7 @@ Un error en una petición no detiene el servidor; las demás se siguen atendiend
 | 2 | `ENTRADA_INVALIDA` | Opción desconocida o sin valor, puntos inválidos, opciones incompatibles |
 | 3 | `GRAFO_INVALIDO` | El grafo no existe o el archivo es inválido (truncado, corrupto) |
 | 4 | `SIN_RUTA` | Algún tramo entre paradas no tiene camino posible |
+| 5 | `FUERA_DE_ZONA` | Una parada está más lejos del grafo que `--max-ajuste` / `max_ajuste_m` |
 
 ---
 
@@ -232,4 +234,4 @@ El resultado agrega dos campos:
 "optimizacion": {"distancia_original_m": 32019.0, "distancia_optimizada_m": 10721.3, "metodo": "heuristico"}
 ```
 
-`puntos_gps` queda en el orden de visita y `orden[i]` es el índice en la entrada de `puntos_gps[i]`. Con `--regresar` el último elemento de `orden` es `0`. En los escenarios del benchmark, rutas de 25 y 50 paradas desordenadas bajan entre 63% y 74% ([5. Rendimiento](./5_RENDIMIENTO.md#4-optimización-del-orden-de-las-paradas)).
+`puntos_gps` queda en el orden de visita (y `ajuste_m`, la distancia de cada parada al nodo del grafo donde se ajustó, en el mismo orden) y `orden[i]` es el índice en la entrada de `puntos_gps[i]`. Con `--regresar` el último elemento de `orden` es `0`. En los escenarios del benchmark, rutas de 25 y 50 paradas desordenadas bajan entre 63% y 74% ([5. Rendimiento](./5_RENDIMIENTO.md#4-optimización-del-orden-de-las-paradas)).

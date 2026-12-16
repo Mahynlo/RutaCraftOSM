@@ -82,6 +82,7 @@ export class MotorWasm {
             optimizar: orden.optimizar === true,
             regresar: orden.regresarAlInicio === true,
             fijar_final: orden.fijarFinal === true,
+            max_ajuste_m: orden.maxAjusteM ?? 0,
         });
         const r = this.llamarConTexto(peticion, (p) => this.modulo._rc_calcular(p)) as RespuestaServidor;
         if (!r.ok || !r.resultado) {

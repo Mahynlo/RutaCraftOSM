@@ -35,6 +35,14 @@ async function codigoDe(promesaOFuncion) {
 }
 
 describe("MotorWasm", { skip: SIN_WASM }, () => {
+    test("maxAjusteM y ajuste_m funcionan igual que en el motor nativo", async () => {
+        const motor = await web.cargarMotorWasm({ grafo: grafoBytes() });
+        const lejos = [...DOS_PUNTOS, [19.4326, -99.1332]];
+        assert.equal(await codigoDe(() => motor.calcular(lejos, { maxAjusteM: 500 })), "FUERA_DE_ZONA");
+        assert.equal(motor.calcular(lejos).ajuste_m.length, 3);
+        assert.equal(motor.calcular(TRES_PUNTOS, { maxAjusteM: 500 }).ajuste_m.length, 3);
+    });
+
     test("carga el grafo e informa su tamaño", async () => {
         const motor = await web.cargarMotorWasm({ grafo: grafoBytes() });
         assert.deepEqual(motor.info, { nodos: 24465, aristas: 49556, dirigido: false });

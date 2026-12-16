@@ -72,7 +72,8 @@ int ejecutar_servidor(Motor& motor) {
 
 int ejecutar(const std::vector<std::string>& argv);
 
-// Códigos de salida: 0 ok, 1 error interno, 2 entrada inválida, 3 grafo inválido, 4 sin ruta (ver errores.hpp)
+// Códigos de salida: 0 ok, 1 error interno, 2 entrada inválida, 3 grafo inválido, 4 sin ruta,
+// 5 parada fuera de la zona del grafo (ver errores.hpp)
 int main(int argc, char* argv[]) {
     try {
         return ejecutar(argumentos_utf8(argc, argv));
@@ -146,6 +147,15 @@ int ejecutar(const std::vector<std::string>& argv) {
             opciones.regresar = true;
         } else if (arg == "--fijar-final") {
             opciones.fijar_final = true;
+        } else if (arg == "--max-ajuste") {
+            const std::string texto = valor(i, arg);
+            try {
+                size_t usados = 0;
+                opciones.max_ajuste_m = std::stod(texto, &usados);
+                if (usados != texto.size()) throw std::invalid_argument(texto);
+            } catch (...) {
+                throw ErrorRuta(CodigoError::EntradaInvalida, "--max-ajuste espera una distancia en metros: " + texto);
+            }
         } else {
             throw ErrorRuta(CodigoError::EntradaInvalida, "Opcion desconocida: " + arg);
         }
@@ -170,9 +180,11 @@ int ejecutar(const std::vector<std::string>& argv) {
         if (array_coords.size() % 2 != 0) {
             throw ErrorRuta(CodigoError::EntradaInvalida, "cantidad impar de coordenadas en --array");
         }
+        json j_puntos = json::array();
         for (size_t i = 0; i < array_coords.size(); i += 2) {
-            puntos_gps.push_back({array_coords[i], array_coords[i + 1]});
+            j_puntos.push_back({array_coords[i], array_coords[i + 1]});
         }
+        puntos_gps = puntos_desde_json(j_puntos);  // Misma validación (rango) que --puntos y --serve
     } else if (!puntos_arg.empty()) {
         try {
             json j_puntos;
@@ -220,8 +232,9 @@ int ejecutar(const std::vector<std::string>& argv) {
             if (test_json.is_object()) es_json_directo = true;
         } catch (...) {}
 
-        if (!es_json_directo && !cache_arg.empty()) {
-            motor.cache.guardar(cache_arg);
+        // Que no se pueda guardar el caché no invalida la ruta: solo se avisa
+        if (!es_json_directo && !cache_arg.empty() && !motor.cache.guardar(cache_arg)) {
+            std::cerr << "Aviso: no se pudo guardar el cache en " << cache_arg << "\n";
         }
     }
 
@@ -230,8 +243,9 @@ int ejecutar(const std::vector<std::string>& argv) {
     // Guardar archivo de salida si se solicitó
     if (!salida_path.empty()) {
         std::ofstream file_out(ruta_utf8(salida_path));
-        if (file_out.is_open()) {
-            file_out << Motor::serializar(resultado, 2);
+        if (file_out.is_open()) file_out << Motor::serializar(resultado, 2);
+        if (!file_out) {
+            throw ErrorRuta(CodigoError::Interno, "No se pudo escribir el resultado en " + salida_path);
         }
     }
 

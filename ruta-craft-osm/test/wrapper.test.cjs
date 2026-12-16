@@ -6,13 +6,20 @@ const os = require("os");
 const path = require("path");
 const { calcularRuta, crearMotorRutas, GRAFO_INCLUIDO, plataformaActual } = require("../dist/index.js");
 
+// Sin el motor de esta plataforma (p. ej. recién clonado, sin compilar) las pruebas que lo usan se
+// omiten con un aviso. En la CI el motor siempre debe estar: ahí su ausencia es un fallo.
+const EXE = path.join(__dirname, "..", "bin", plataformaActual(), process.platform === "win32" ? "cli.exe" : "cli");
+const SIN_MOTOR = fs.existsSync(EXE) || process.env.CI
+    ? false
+    : `falta el motor nativo (${EXE}); compílalo con CMake y cópialo ahí`;
+
 const TRES_PUNTOS = [[29.065639, -110.056448], [29.062039, -110.059091], [29.059486, -110.053973]];
 
 function tmpDir() {
     return fs.mkdtempSync(path.join(os.tmpdir(), "ruta-craft-"));
 }
 
-test("calcularRuta devuelve resultado y no escribe caché sin cachePath", async () => {
+test("calcularRuta devuelve resultado y no escribe caché sin cachePath", { skip: SIN_MOTOR }, async () => {
     const dir = tmpDir();
     const cwd = process.cwd();
     process.chdir(dir);
@@ -33,7 +40,7 @@ test("calcularRuta valida las coordenadas", async () => {
     }
 });
 
-test("el motor persistente da el mismo resultado que calcularRuta", async () => {
+test("el motor persistente da el mismo resultado que calcularRuta", { skip: SIN_MOTOR }, async () => {
     const motor = crearMotorRutas();
     try {
         const [persistente, clasico] = await Promise.all([
@@ -46,7 +53,7 @@ test("el motor persistente da el mismo resultado que calcularRuta", async () => 
     }
 });
 
-test("el motor atiende peticiones en paralelo con su resultado correcto", async () => {
+test("el motor atiende peticiones en paralelo con su resultado correcto", { skip: SIN_MOTOR }, async () => {
     const motor = crearMotorRutas();
     try {
         const pedidos = [TRES_PUNTOS, [TRES_PUNTOS[0], TRES_PUNTOS[2]], TRES_PUNTOS.slice(0, 2)];
@@ -59,7 +66,7 @@ test("el motor atiende peticiones en paralelo con su resultado correcto", async 
     }
 });
 
-test("el motor rechaza entradas inválidas sin caerse", async () => {
+test("el motor rechaza entradas inválidas sin caerse", { skip: SIN_MOTOR }, async () => {
     const motor = crearMotorRutas();
     try {
         await assert.rejects(motor.calcular([[NaN, 0]]));
@@ -69,7 +76,7 @@ test("el motor rechaza entradas inválidas sin caerse", async () => {
     }
 });
 
-test("el motor se reinicia si el proceso termina", async () => {
+test("el motor se reinicia si el proceso termina", { skip: SIN_MOTOR }, async () => {
     const motor = crearMotorRutas();
     try {
         await motor.calcular(TRES_PUNTOS);
@@ -82,7 +89,7 @@ test("el motor se reinicia si el proceso termina", async () => {
     }
 });
 
-test("el motor guarda el caché al cerrar", async () => {
+test("el motor guarda el caché al cerrar", { skip: SIN_MOTOR }, async () => {
     const dir = tmpDir();
     try {
         const cachePath = path.join(dir, "cache.json");
@@ -99,13 +106,13 @@ function muchosPuntos(n) {
     return Array.from({ length: n }, (_, i) => [29.06 + (i % 40) * 0.0003, -110.06 + Math.floor(i / 40) * 0.0003]);
 }
 
-test("calcularRuta acepta más puntos de los que caben en la línea de comandos", async () => {
+test("calcularRuta acepta más puntos de los que caben en la línea de comandos", { skip: SIN_MOTOR }, async () => {
     // Antes fallaba con spawn ENAMETOOLONG a partir de ~1,300 puntos
     const r = await calcularRuta({ puntos: muchosPuntos(2000) });
     assert.equal(r.resultado.puntos_gps.length, 2000);
 });
 
-test("caché y grafo en carpetas con acentos (usuario 'José Muñoz')", async () => {
+test("caché y grafo en carpetas con acentos (usuario 'José Muñoz')", { skip: SIN_MOTOR }, async () => {
     const dir = path.join(tmpDir(), "José Muñoz", "AppData");
     fs.mkdirSync(dir, { recursive: true });
     try {
@@ -128,14 +135,14 @@ test("caché y grafo en carpetas con acentos (usuario 'José Muñoz')", async ()
     }
 });
 
-test("los nombres de calle con acentos llegan íntegros", async () => {
+test("los nombres de calle con acentos llegan íntegros", { skip: SIN_MOTOR }, async () => {
     const r = await calcularRuta({ puntos: muchosPuntos(300) });
     for (const inst of r.resultado.instrucciones) {
         assert.ok(!inst.calle.includes("�"), `nombre dañado: ${inst.calle}`);
     }
 });
 
-test("si el motor no puede arrancar, las peticiones se rechazan sin tumbar el proceso", async () => {
+test("si el motor no puede arrancar, las peticiones se rechazan sin tumbar el proceso", { skip: SIN_MOTOR }, async () => {
     // Grafo inexistente: el motor termina enseguida y escribir en su stdin daría EPIPE
     const motor = crearMotorRutas({ grafo: path.join(tmpDir(), "no_existe.bin") });
     await assert.rejects(motor.calcular(TRES_PUNTOS), /terminó/);
@@ -144,7 +151,7 @@ test("si el motor no puede arrancar, las peticiones se rechazan sin tumbar el pr
     await assert.rejects(calcularRuta({ puntos: TRES_PUNTOS, grafo: "no_existe.bin" }), /no existe/);
 });
 
-test("el paquete incluye el motor de esta plataforma y el grafo", () => {
+test("el paquete incluye el motor de esta plataforma y el grafo", { skip: SIN_MOTOR }, () => {
     const exe = path.join(__dirname, "..", "bin", plataformaActual(), process.platform === "win32" ? "cli.exe" : "cli");
     assert.ok(fs.existsSync(exe), `falta ${exe}`);
     assert.ok(fs.existsSync(GRAFO_INCLUIDO), `falta ${GRAFO_INCLUIDO}`);
@@ -163,7 +170,7 @@ test("en una plataforma sin motor compilado el error lo explica", async () => {
     }
 });
 
-test("los errores traen un código estable", async () => {
+test("los errores traen un código estable", { skip: SIN_MOTOR }, async () => {
     const { ErrorRutaCraft } = require("../dist/index.js");
     const esperar = async (promesa, codigo) => {
         await assert.rejects(promesa, (e) => e instanceof ErrorRutaCraft && e.codigo === codigo);
@@ -178,7 +185,7 @@ test("los errores traen un código estable", async () => {
     await motor.cerrar();
 });
 
-test("optimizar el orden de las paradas (calcularRuta y motor persistente)", async () => {
+test("optimizar el orden de las paradas (calcularRuta y motor persistente)", { skip: SIN_MOTOR }, async () => {
     // Las paradas en orden alternado obligan a ir y volver; optimizado debe ser más corto
     const puntos = muchosPuntos(40).filter((_, i) => i % 3 === 0);
     const desordenados = [puntos[0], ...puntos.slice(1).reverse().filter((_, i) => i % 2 === 0),
@@ -204,10 +211,42 @@ test("optimizar el orden de las paradas (calcularRuta y motor persistente)", asy
     }
 });
 
-test("el timeout rechaza la petición", async () => {
+test("el timeout rechaza la petición", { skip: SIN_MOTOR }, async () => {
     const motor = crearMotorRutas({ timeoutMs: 1 });
     try {
         await assert.rejects(motor.calcular(TRES_PUNTOS), /superó/);
+    } finally {
+        await motor.cerrar();
+    }
+});
+
+test("tras un timeout el motor descarta el proceso y el siguiente cálculo funciona", { skip: SIN_MOTOR }, async () => {
+    // Las opciones se leen en cada llamada: primero un tiempo imposible, luego uno normal
+    const opciones = { timeoutMs: 1 };
+    const motor = crearMotorRutas(opciones);
+    try {
+        const anterior = motor.calcular(TRES_PUNTOS);
+        await assert.rejects(anterior, (e) => e.codigo === "TIMEOUT");
+        assert.equal(motor["proc"], null);  // El proceso ocupado ya no recibe peticiones
+        opciones.timeoutMs = 30000;
+        const r = await motor.calcular(TRES_PUNTOS);
+        assert.ok(r.distancia_total_m > 0);
+    } finally {
+        await motor.cerrar();
+    }
+});
+
+test("maxAjusteM rechaza paradas fuera de la zona con FUERA_DE_ZONA", { skip: SIN_MOTOR }, async () => {
+    const { ErrorRutaCraft } = require("../dist/index.js");
+    const lejos = [...TRES_PUNTOS, [19.4326, -99.1332]];
+    const esFueraDeZona = (e) => e instanceof ErrorRutaCraft && e.codigo === "FUERA_DE_ZONA";
+    await assert.rejects(calcularRuta({ puntos: lejos, maxAjusteM: 500 }), esFueraDeZona);
+    const motor = crearMotorRutas();
+    try {
+        await assert.rejects(motor.calcular(lejos, { maxAjusteM: 500 }), esFueraDeZona);
+        const r = await motor.calcular(TRES_PUNTOS, { maxAjusteM: 500 });
+        assert.equal(r.ajuste_m.length, 3);
+        await assert.rejects(motor.calcular(TRES_PUNTOS, { maxAjusteM: -1 }), /maxAjusteM/);
     } finally {
         await motor.cerrar();
     }
