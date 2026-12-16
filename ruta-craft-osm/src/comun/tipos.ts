@@ -34,6 +34,16 @@ export interface ResultadoOptimizacion {
     metodo: "exacto" | "heuristico";
 }
 
+/** Recorrido entre dos paradas consecutivas de puntos_gps (la k y la k + 1). */
+export interface TramoRuta {
+    /** Distancia por la red de este tramo (metros, redondeada a 0.1). */
+    distancia_m: number;
+    /** Índice en `ruta` donde empieza el tramo. */
+    inicio: number;
+    /** Índice en `ruta` donde termina (incluido; es el inicio del tramo siguiente). */
+    fin: number;
+}
+
 export interface ResultadoRuta {
     /** Paradas en orden de visita (si se optimizó o se regresa al inicio, difiere de la entrada). */
     puntos_gps: [number, number][];
@@ -43,6 +53,11 @@ export interface ResultadoRuta {
     distancia_total_m: number;
     distancia_total_km: number;
     instrucciones: InstruccionNavegacion[];
+    /**
+     * Un tramo por cada par de paradas consecutivas (puntos_gps.length - 1 elementos). Cada distancia se
+     * redondea por separado, así que su suma puede diferir unas décimas de distancia_total_m.
+     */
+    tramos: TramoRuta[];
     /** Índice en la entrada de cada elemento de puntos_gps (solo con optimizar o regresarAlInicio). */
     orden?: number[];
     optimizacion?: ResultadoOptimizacion;

@@ -4,6 +4,7 @@
 
 ### Nuevo
 - El resultado incluye `ajuste_m`: la distancia (m) de cada parada de `puntos_gps` al punto del grafo donde se ajustó. Sirve para detectar coordenadas mal capturadas.
+- El resultado incluye `tramos`: uno por cada par de paradas consecutivas de `puntos_gps`, con su distancia por la red (`distancia_m`) y el rango `inicio`–`fin` de índices de `ruta` que lo dibuja.
 - Opción `maxAjusteM` (`--max-ajuste` en la CLI, `max_ajuste_m` en el modo servidor): una parada más lejos del grafo se rechaza con el nuevo código `FUERA_DE_ZONA` (código de salida 5) en vez de ajustarse a una calle lejana.
 
 ### Corregido

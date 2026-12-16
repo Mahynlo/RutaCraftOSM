@@ -7,6 +7,7 @@
 #include "json.hpp"
 #include "errores.hpp"
 #include "optimizar.hpp"
+#include "geo_utils.hpp"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -117,6 +118,7 @@ inline json calcular_ruta(const Grafo& grafo, const KDTree& kdtree, GestorCache&
 
     // Cálculo de la ruta entre segmentos
     std::vector<int> ruta_nodos;
+    std::vector<size_t> fin_tramo;  // Índice en ruta_nodos del último nodo de cada tramo
 
     for (size_t i = 1; i < nodos_cercanos.size(); ++i) {
         int u = nodos_cercanos[i - 1];
@@ -159,6 +161,7 @@ inline json calcular_ruta(const Grafo& grafo, const KDTree& kdtree, GestorCache&
         } else {
             ruta_nodos.insert(ruta_nodos.end(), segmento.begin() + 1, segmento.end());
         }
+        fin_tramo.push_back(ruta_nodos.size() - 1);
     }
 
     // Generar coordenadas de la ruta
@@ -181,6 +184,23 @@ inline json calcular_ruta(const Grafo& grafo, const KDTree& kdtree, GestorCache&
         });
     }
 
+    // Un tramo por cada par de paradas consecutivas de puntos_gps: su distancia por la red y el
+    // rango [inicio, fin] de índices de ruta que lo recorre (el fin de un tramo es el inicio del siguiente)
+    json j_tramos = json::array();
+    size_t inicio = 0;
+    for (size_t t = 0; t < fin_tramo.size(); ++t) {
+        double distancia = 0.0;
+        for (size_t k = inicio + 1; k <= fin_tramo[t]; ++k) {
+            distancia += haversine(grafo.coords[ruta_nodos[k - 1]], grafo.coords[ruta_nodos[k]]);
+        }
+        j_tramos.push_back({
+            {"distancia_m", std::round(distancia * 10.0) / 10.0},
+            {"inicio", inicio},
+            {"fin", fin_tramo[t]}
+        });
+        inicio = fin_tramo[t];
+    }
+
     json j_puntos_gps = json::array();
     for (const auto& pt : puntos_gps) {
         j_puntos_gps.push_back({pt.lat, pt.lon});
@@ -192,7 +212,8 @@ inline json calcular_ruta(const Grafo& grafo, const KDTree& kdtree, GestorCache&
         {"ruta", j_ruta},
         {"distancia_total_m", distancia_total},
         {"distancia_total_km", std::round((distancia_total / 1000.0) * 100.0) / 100.0},
-        {"instrucciones", j_instrucciones}
+        {"instrucciones", j_instrucciones},
+        {"tramos", j_tramos}
     };
     if (opciones.optimizar || opciones.regresar) {
         resultado["orden"] = orden;  // Índice en la entrada de cada elemento de puntos_gps

@@ -120,6 +120,11 @@ export interface ResultadoRuta {
     distancia_total_m: number;
     distancia_total_km: number;
     instrucciones: InstruccionNavegacion[];
+    tramos: {                              // Uno por cada par de paradas consecutivas de puntos_gps
+        distancia_m: number;               // Distancia por la red entre esas dos paradas
+        inicio: number;                    // Índice en `ruta` donde empieza
+        fin: number;                       // Índice en `ruta` donde termina (incluido)
+    }[];
     orden?: number[];                      // Solo con optimizar o regresarAlInicio: índice en la entrada de cada parada
     optimizacion?: {                       // Solo con optimizar
         distancia_original_m: number;

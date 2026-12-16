@@ -234,4 +234,4 @@ El resultado agrega dos campos:
 "optimizacion": {"distancia_original_m": 32019.0, "distancia_optimizada_m": 10721.3, "metodo": "heuristico"}
 ```
 
-`puntos_gps` queda en el orden de visita (y `ajuste_m`, la distancia de cada parada al nodo del grafo donde se ajustó, en el mismo orden) y `orden[i]` es el índice en la entrada de `puntos_gps[i]`. Con `--regresar` el último elemento de `orden` es `0`. En los escenarios del benchmark, rutas de 25 y 50 paradas desordenadas bajan entre 63% y 74% ([5. Rendimiento](./5_RENDIMIENTO.md#4-optimización-del-orden-de-las-paradas)).
+`puntos_gps` queda en el orden de visita (y `ajuste_m`, la distancia de cada parada al nodo del grafo donde se ajustó, en el mismo orden; `tramos[k]` es el recorrido de `puntos_gps[k]` a `puntos_gps[k + 1]`, con su `distancia_m` y el rango `inicio`–`fin` de índices de `ruta`) y `orden[i]` es el índice en la entrada de `puntos_gps[i]`. Con `--regresar` el último elemento de `orden` es `0`. En los escenarios del benchmark, rutas de 25 y 50 paradas desordenadas bajan entre 63% y 74% ([5. Rendimiento](./5_RENDIMIENTO.md#4-optimización-del-orden-de-las-paradas)).

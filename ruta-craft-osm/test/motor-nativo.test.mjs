@@ -331,22 +331,24 @@ describe("errores", { skip: SIN_CLI }, () => {
     });
 });
 
+// Paradas dentro de Mazatán (la zona con más calles del grafo)
+const cercanos = [];
+for (let i = 0; i < G.osmIds.length; i++) {
+    const [la, lo] = coord(i);
+    if (Math.abs(la - 29.0) < 0.01 && Math.abs(lo + 110.14) < 0.01) cercanos.push([la, lo]);
+}
+const alAzar = (n, semilla) => {
+    const rnd = aleatorio(semilla);
+    return Array.from({ length: n }, () => cercanos[Math.floor(rnd() * cercanos.length)]);
+};
+// Peticiones en modo servidor que deben salir bien; devuelve sus resultados
+const pedir = (peticiones) => {
+    const r = servir(peticiones);
+    for (const x of r) assert.ok(x.ok, JSON.stringify(x));
+    return r.map((x) => x.resultado);
+};
+
 describe("optimización del orden", { skip: SIN_CLI }, () => {
-    // Paradas dentro de Mazatán (la zona con más calles del grafo)
-    const cercanos = [];
-    for (let i = 0; i < G.osmIds.length; i++) {
-        const [la, lo] = coord(i);
-        if (Math.abs(la - 29.0) < 0.01 && Math.abs(lo + 110.14) < 0.01) cercanos.push([la, lo]);
-    }
-    const alAzar = (n, semilla) => {
-        const rnd = aleatorio(semilla);
-        return Array.from({ length: n }, () => cercanos[Math.floor(rnd() * cercanos.length)]);
-    };
-    const pedir = (peticiones) => {
-        const r = servir(peticiones);
-        for (const x of r) assert.ok(x.ok, JSON.stringify(x));
-        return r.map((x) => x.resultado);
-    };
 
     test("orden válido y nunca peor que el recibido", () => {
         for (const [semilla, n] of [[1, 6], [2, 12], [3, 25]]) {
@@ -408,6 +410,42 @@ describe("optimización del orden", { skip: SIN_CLI }, () => {
         // La distancia de la matriz (pesos float32) y la de la polilínea (haversine) casi coinciden
         assert.ok(Math.abs(r.optimizacion.distancia_optimizada_m - r.distancia_total_m) < 0.002 * r.distancia_total_m + 1);
         assert.ok(Math.abs(r.distancia_total_m - largoPolilinea(r.ruta)) <= 0.2);
+    });
+});
+
+describe("distancia por tramo", { skip: SIN_CLI }, () => {
+    // Cada tramo une dos paradas consecutivas, sus rangos de `ruta` encadenan y suman la distancia total
+    const verificar = (r) => {
+        assert.equal(r.tramos.length, r.puntos_gps.length - 1);
+        let esperado = 0;
+        for (const t of r.tramos) {
+            assert.equal(t.inicio, esperado);
+            assert.ok(t.fin >= t.inicio);
+            assert.ok(Math.abs(t.distancia_m - largoPolilinea(r.ruta.slice(t.inicio, t.fin + 1))) <= 0.1);
+            esperado = t.fin;
+        }
+        assert.equal(esperado, r.ruta.length - 1);
+        const suma = r.tramos.reduce((a, t) => a + t.distancia_m, 0);
+        assert.ok(Math.abs(suma - r.distancia_total_m) <= 0.05 * r.tramos.length + 0.1, `suma ${suma}`);
+    };
+
+    test("en el orden de entrada, optimizado y regresando al inicio", () => {
+        const puntos = alAzar(12, 3);
+        const r = pedir([
+            { puntos },
+            { puntos, optimizar: true },
+            { puntos, optimizar: true, regresar: true },
+            { puntos: RUTA_MUNICIPAL },
+        ]);
+        for (const x of r) verificar(x);
+    });
+
+    test("paradas repetidas dan un tramo de 0 m; una sola parada, ningún tramo", () => {
+        const [r] = pedir([{ puntos: [TRES_PUNTOS[0], TRES_PUNTOS[0], TRES_PUNTOS[1]] }]);
+        verificar(r);
+        assert.equal(r.tramos[0].distancia_m, 0);
+        assert.equal(r.tramos[0].inicio, r.tramos[0].fin);
+        assert.deepEqual(calcularCli([TRES_PUNTOS[0]]).tramos, []);
     });
 });
 

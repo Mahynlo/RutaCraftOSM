@@ -39,6 +39,8 @@ console.log(resultado.distancia_total_km, 'km');
 for (const paso of resultado.instrucciones) {
   console.log(`${paso.accion} en ${paso.calle} (${paso.distancia_m} m)`);
 }
+// Distancia entre paradas consecutivas; ruta.slice(t.inicio, t.fin + 1) es su trazo en el mapa
+resultado.tramos.forEach((t, k) => console.log(`Parada ${k} → ${k + 1}: ${t.distancia_m} m`));
 ```
 
 ### Motor persistente (recomendado en Electron)
