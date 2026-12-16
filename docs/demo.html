@@ -149,6 +149,65 @@
         .numero-parada.inicio { background: var(--success); }
         .leaflet-container { font-family: 'Inter', sans-serif; background: var(--bg-dark); }
 
+        /* ---------- Recorrido tipo GPS ---------- */
+        ol#instrucciones li[data-indice] { cursor: pointer; border-radius: 6px; }
+        ol#instrucciones li[data-indice]:hover { background: var(--surface-hover); }
+        ol#instrucciones li.activa { background: var(--primary-soft); }
+        ol#instrucciones li.activa .giro { background: var(--cpp); color: #fff; }
+        ol#instrucciones li.hecha { opacity: 0.55; }
+
+        .vehiculo {
+            width: 34px; height: 34px; border-radius: 50%; background: #0f172a; border: 3px solid #fff;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center;
+            color: #22d3ee; font-size: 0.95rem;
+        }
+        .vehiculo i { transition: transform 0.15s linear; }
+
+        /* Aviso de la próxima maniobra */
+        #nav-aviso {
+            position: absolute; top: 14px; left: 56px; z-index: 700; width: 330px; max-width: calc(100% - 70px);
+            display: flex; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 12px;
+            background: #0f172a; color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            border-left: 6px solid var(--cpp); transition: border-color 0.2s, background 0.2s;
+        }
+        #nav-aviso[hidden] { display: none; }
+        #nav-aviso.inminente { border-left-color: var(--success); background: #064e3b; }
+        #nav-aviso.llegada { border-left-color: var(--danger); }
+        #nav-icono {
+            width: 50px; height: 50px; border-radius: 10px; background: rgba(255, 255, 255, 0.12); flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+        }
+        #nav-icono .rot-izq { transform: rotate(-45deg); }
+        #nav-icono .rot-der { transform: rotate(45deg); }
+        .nav-cuerpo { flex: 1; min-width: 0; }
+        #nav-dist { font-size: 1.3rem; font-weight: 800; line-height: 1.1; }
+        #nav-accion { font-size: 0.92rem; font-weight: 700; margin-top: 2px; }
+        #nav-calle, #nav-ahora { font-size: 0.76rem; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #nav-ahora:not(:empty) { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.15); color: #94a3b8; }
+
+        /* Reproductor del recorrido */
+        #reproductor {
+            position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 700;
+            display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px;
+            background: var(--surface); border: 1px solid var(--border); box-shadow: 0 4px 16px var(--shadow-color);
+            color: var(--text-main); font-size: 0.8rem;
+        }
+        #reproductor[hidden] { display: none; }
+        #reproductor button.primario { background: var(--cpp); }
+        #reproductor button.primario:hover:not(:disabled) { background: #0891b2; }
+        #reproductor button { height: 34px; }
+        #reproductor button.cuadrado { width: 34px; }
+        .rec-control { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+        .rec-control select {
+            background: var(--surface-card); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px;
+            padding: 4px 6px; font: inherit; font-weight: 700;
+        }
+        .rec-control input { accent-color: var(--primary); }
+        .rec-progreso { display: flex; flex-direction: column; gap: 3px; min-width: 150px; }
+        .rec-pista { height: 6px; border-radius: 3px; background: var(--surface-card); border: 1px solid var(--border); overflow: hidden; }
+        #rec-barra { height: 100%; width: 0; background: var(--cpp); }
+        #rec-texto { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+
         /* ---------- Móvil: mapa arriba (siempre visible), panel abajo con su propio scroll ---------- */
         @media (max-width: 760px) {
             body { flex-direction: column; height: 100dvh; }
@@ -167,6 +226,14 @@
             button.primario, button.secundario { height: 42px; }
             button.cuadrado { width: 42px; }
             #pista { top: 10px; font-size: 0.76rem; }
+            #nav-aviso { top: 10px; left: 52px; right: 10px; width: auto; max-width: none; padding: 8px 10px; gap: 10px; }
+            #nav-icono { width: 38px; height: 38px; font-size: 1.15rem; }
+            #nav-dist { font-size: 1.05rem; }
+            #nav-ahora { display: none; }
+            #reproductor { left: 10px; right: 10px; bottom: 24px; transform: none; flex-wrap: wrap; justify-content: space-between; }
+            #rec-play span { display: none; }
+            #reproductor button.primario { width: 42px; padding: 0; }
+            .rec-progreso { flex: 1 1 100%; }
         }
     </style>
 </head>
@@ -185,7 +252,8 @@
 
         <p class="texto intro">
             El motor de rutas en C++, compilado a WebAssembly, corre aquí mismo en un Web Worker.
-            No hay servidor de ruteo: el grafo vial se descarga una vez y todo se calcula en tu equipo.
+            No hay servidor de ruteo: el grafo vial de Hermosillo se descarga una vez y todo se calcula en tu equipo.
+            Después de calcular una ruta puedes recorrerla como en un navegador GPS.
         </p>
 
         <div id="estado" class="estado" role="status" aria-live="polite"><i class="fa-solid fa-spinner fa-spin"></i><span>Cargando el motor WebAssembly…</span></div>
@@ -200,7 +268,7 @@
             </div>
             <div class="botones">
                 <button class="primario crece" id="calcular" disabled><i class="fa-solid fa-play"></i> Calcular ruta</button>
-                <button class="secundario" id="ejemplo" disabled title="Ruta de lectura de ejemplo en Mazatán">Ejemplo</button>
+                <button class="secundario" id="ejemplo" disabled title="Ruta de lectura de ejemplo: 25 paradas en una colonia de Hermosillo">Ejemplo</button>
                 <button class="secundario cuadrado" id="limpiar" title="Quitar todas las paradas" aria-label="Quitar todas las paradas"><i class="fa-solid fa-trash"></i></button>
             </div>
         </section>
@@ -218,7 +286,7 @@
         <section class="tarjeta" aria-labelledby="t-instrucciones">
             <h2 id="t-instrucciones">Instrucciones</h2>
             <ol id="instrucciones"></ol>
-            <p id="sin-instrucciones" class="vacio">Calcula una ruta para ver las instrucciones.</p>
+            <p id="sin-instrucciones" class="vacio">Calcula una ruta para ver las instrucciones. Toca un paso para llevar el recorrido ahí.</p>
         </section>
 
         <details class="tarjeta" id="tarjeta-grafo">
@@ -239,6 +307,39 @@
     <div id="zona-mapa">
         <div id="mapa" role="application" aria-label="Mapa: toca para agregar una parada"></div>
         <div id="pista" hidden><i class="fa-solid fa-hand-pointer"></i> Toca el mapa para agregar paradas</div>
+
+        <!-- Aviso de la próxima maniobra durante el recorrido -->
+        <div id="nav-aviso" hidden aria-live="polite">
+            <div id="nav-icono" aria-hidden="true"><i class="fa-solid fa-arrow-up"></i></div>
+            <div class="nav-cuerpo">
+                <div id="nav-dist"></div>
+                <div id="nav-accion"></div>
+                <div id="nav-calle"></div>
+                <div id="nav-ahora"></div>
+            </div>
+        </div>
+
+        <!-- Reproductor del recorrido: aparece al calcular una ruta -->
+        <div id="reproductor" hidden>
+            <button class="primario" id="rec-play" title="Iniciar recorrido"><i class="fa-solid fa-play"></i> <span>Iniciar recorrido</span></button>
+            <button class="secundario cuadrado" id="rec-reiniciar" title="Reiniciar" aria-label="Reiniciar el recorrido" disabled><i class="fa-solid fa-rotate-left"></i></button>
+            <label class="rec-control" title="Velocidad del recorrido (40 km/h × factor)">
+                <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+                <select id="rec-velocidad" aria-label="Velocidad del recorrido">
+                    <option value="10">10x</option>
+                    <option value="30" selected>30x</option>
+                    <option value="100">100x</option>
+                    <option value="300">300x</option>
+                </select>
+            </label>
+            <label class="rec-control" title="Mover el mapa junto con el vehículo">
+                <input type="checkbox" id="rec-seguir" checked> <span>Seguir</span>
+            </label>
+            <div class="rec-progreso">
+                <div class="rec-pista"><div id="rec-barra"></div></div>
+                <span id="rec-texto"></span>
+            </div>
+        </div>
     </div>
 
     <script type="module" src="js/demo.js"></script>

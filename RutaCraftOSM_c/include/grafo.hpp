@@ -1,6 +1,7 @@
 #pragma once
 #include "types.hpp"
 #include "json.hpp"
+#include <cmath>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -113,12 +114,18 @@ public:
         }
         for (size_t i = 0; i < e; ++i) {
             if (grafo.destino[i] >= n || grafo.nombre_id[i] >= k) return false;
+            // A* y Dijkstra requieren pesos finitos y no negativos
+            if (!std::isfinite(grafo.peso[i]) || grafo.peso[i] < 0.0f) return false;
         }
+        // Toda la tabla de nombres se valida antes de leerla: una posición creciente pero mayor que
+        // bytes_nombres leería fuera del archivo
         if (inicio_nombres.front() != 0 || inicio_nombres.back() != h.bytes_nombres) return false;
+        for (size_t i = 1; i < inicio_nombres.size(); ++i) {
+            if (inicio_nombres[i] < inicio_nombres[i - 1]) return false;
+        }
 
         grafo.nombres.resize(static_cast<size_t>(k));
         for (size_t i = 0; i < k; ++i) {
-            if (inicio_nombres[i + 1] < inicio_nombres[i]) return false;
             grafo.nombres[i].assign(datos.data() + o + inicio_nombres[i], inicio_nombres[i + 1] - inicio_nombres[i]);
         }
         grafo.dirigido = (h.flags & 1u) != 0;
@@ -154,7 +161,8 @@ public:
                 uint32_t v = 0;
                 float peso = 0.0f;
                 uint16_t largo = 0;
-                if (!leer(&v, 4) || !leer(&peso, 4) || !leer(&largo, 2) || o + largo > datos.size() || v >= n) return false;
+                if (!leer(&v, 4) || !leer(&peso, 4) || !leer(&largo, 2) || o + largo > datos.size() || v >= n ||
+                    !std::isfinite(peso) || peso < 0.0f) return false;
                 calle.assign(datos.data() + o, largo);
                 o += largo;
                 if (!leer(&largo, 2) || o + largo > datos.size()) return false;

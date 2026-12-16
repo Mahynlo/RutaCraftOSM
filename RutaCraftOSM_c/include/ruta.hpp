@@ -7,6 +7,7 @@
 #include "json.hpp"
 #include "errores.hpp"
 #include "optimizar.hpp"
+#include "geo_utils.hpp"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -43,6 +44,9 @@ struct OpcionesRuta {
     bool optimizar = false;    // Reordenar las paradas para minimizar la distancia (la primera es el inicio)
     bool regresar = false;     // Terminar en el punto de inicio
     bool fijar_final = false;  // Al optimizar, mantener la última parada al final
+    // Distancia máxima (metros) entre una parada y el nodo del grafo al que se ajusta; más lejos es
+    // un error FueraDeZona (p. ej. una coordenada mal capturada). 0 = sin límite.
+    double max_ajuste_m = 0.0;
 };
 
 // Calcula la ruta multi-parada completa. Lanza ErrorRuta si no es posible.
@@ -58,11 +62,25 @@ inline json calcular_ruta(const Grafo& grafo, const KDTree& kdtree, GestorCache&
         throw ErrorRuta(CodigoError::GrafoInvalido, "El grafo no tiene nodos");
     }
 
-    // Búsqueda de nodos más cercanos
+    if (!(opciones.max_ajuste_m >= 0.0) || !std::isfinite(opciones.max_ajuste_m)) {
+        throw ErrorRuta(CodigoError::EntradaInvalida, "max_ajuste_m debe ser un numero mayor o igual a 0");
+    }
+
+    // Búsqueda de nodos más cercanos y distancia de cada parada a su nodo
     std::vector<int> nodos_entrada;
+    std::vector<double> ajuste_entrada;
     nodos_entrada.reserve(puntos_entrada.size());
-    for (const auto& pt : puntos_entrada) {
-        nodos_entrada.push_back(kdtree.buscar_nodo_mas_cercano(pt));
+    ajuste_entrada.reserve(puntos_entrada.size());
+    for (size_t i = 0; i < puntos_entrada.size(); ++i) {
+        double distancia = 0.0;
+        nodos_entrada.push_back(kdtree.buscar_nodo_mas_cercano(puntos_entrada[i], &distancia));
+        if (opciones.max_ajuste_m > 0.0 && distancia > opciones.max_ajuste_m) {
+            throw ErrorRuta(CodigoError::FueraDeZona,
+                            "El punto " + std::to_string(i) + " esta a " + std::to_string(std::lround(distancia)) +
+                            " m de la calle mas cercana del grafo (maximo " +
+                            std::to_string(std::lround(opciones.max_ajuste_m)) + " m)");
+        }
+        ajuste_entrada.push_back(std::round(distancia * 10.0) / 10.0);
     }
 
     // Orden de visita: índices de puntos_entrada (el inicio se repite al final si se regresa)
@@ -91,13 +109,16 @@ inline json calcular_ruta(const Grafo& grafo, const KDTree& kdtree, GestorCache&
 
     std::vector<Coordenada> puntos_gps;
     std::vector<int> nodos_cercanos;
+    json j_ajuste = json::array();
     for (int i : orden) {
         puntos_gps.push_back(puntos_entrada[i]);
         nodos_cercanos.push_back(nodos_entrada[i]);
+        j_ajuste.push_back(ajuste_entrada[i]);
     }
 
     // Cálculo de la ruta entre segmentos
     std::vector<int> ruta_nodos;
+    std::vector<size_t> fin_tramo;  // Índice en ruta_nodos del último nodo de cada tramo
 
     for (size_t i = 1; i < nodos_cercanos.size(); ++i) {
         int u = nodos_cercanos[i - 1];
@@ -140,6 +161,7 @@ inline json calcular_ruta(const Grafo& grafo, const KDTree& kdtree, GestorCache&
         } else {
             ruta_nodos.insert(ruta_nodos.end(), segmento.begin() + 1, segmento.end());
         }
+        fin_tramo.push_back(ruta_nodos.size() - 1);
     }
 
     // Generar coordenadas de la ruta
@@ -162,6 +184,23 @@ inline json calcular_ruta(const Grafo& grafo, const KDTree& kdtree, GestorCache&
         });
     }
 
+    // Un tramo por cada par de paradas consecutivas de puntos_gps: su distancia por la red y el
+    // rango [inicio, fin] de índices de ruta que lo recorre (el fin de un tramo es el inicio del siguiente)
+    json j_tramos = json::array();
+    size_t inicio = 0;
+    for (size_t t = 0; t < fin_tramo.size(); ++t) {
+        double distancia = 0.0;
+        for (size_t k = inicio + 1; k <= fin_tramo[t]; ++k) {
+            distancia += haversine(grafo.coords[ruta_nodos[k - 1]], grafo.coords[ruta_nodos[k]]);
+        }
+        j_tramos.push_back({
+            {"distancia_m", std::round(distancia * 10.0) / 10.0},
+            {"inicio", inicio},
+            {"fin", fin_tramo[t]}
+        });
+        inicio = fin_tramo[t];
+    }
+
     json j_puntos_gps = json::array();
     for (const auto& pt : puntos_gps) {
         j_puntos_gps.push_back({pt.lat, pt.lon});
@@ -169,10 +208,12 @@ inline json calcular_ruta(const Grafo& grafo, const KDTree& kdtree, GestorCache&
 
     json resultado = {
         {"puntos_gps", j_puntos_gps},
+        {"ajuste_m", j_ajuste},  // Distancia de cada parada de puntos_gps al nodo del grafo donde se ajustó
         {"ruta", j_ruta},
         {"distancia_total_m", distancia_total},
         {"distancia_total_km", std::round((distancia_total / 1000.0) * 100.0) / 100.0},
-        {"instrucciones", j_instrucciones}
+        {"instrucciones", j_instrucciones},
+        {"tramos", j_tramos}
     };
     if (opciones.optimizar || opciones.regresar) {
         resultado["orden"] = orden;  // Índice en la entrada de cada elemento de puntos_gps

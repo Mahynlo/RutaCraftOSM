@@ -30,6 +30,7 @@ const CODIGOS_SALIDA: Record<number, CodigoErrorRuta> = {
     2: "ENTRADA_INVALIDA",
     3: "GRAFO_INVALIDO",
     4: "SIN_RUTA",
+    5: "FUERA_DE_ZONA",
 };
 
 const TIMEOUT_DEFAULT_MS = 30000;
@@ -112,6 +113,7 @@ export function calcularRuta(options: CalcularRutaOptions): Promise<RespuestaRut
     if (options.optimizar) args.push("--optimizar");
     if (options.regresarAlInicio) args.push("--regresar");
     if (options.fijarFinal) args.push("--fijar-final");
+    if (options.maxAjusteM) args.push("--max-ajuste", String(options.maxAjusteM));
     const timeoutMs = options.timeoutMs ?? TIMEOUT_DEFAULT_MS;
 
     return new Promise((resolve, reject) => {
@@ -196,6 +198,14 @@ export class MotorRutas {
             const timer = setTimeout(() => {
                 this.pendientes.delete(id);
                 reject(new ErrorRutaCraft("TIMEOUT", `El cálculo de ruta superó ${timeoutMs} ms`));
+                // El motor atiende las peticiones de una en una: si se dejara terminar este cálculo,
+                // las siguientes esperarían detrás de él. Se descarta el proceso y la siguiente
+                // llamada arranca uno nuevo (los tramos calculados desde el último cierre no se guardan).
+                if (this.proc === proc) {
+                    this.terminar(proc, new ErrorRutaCraft("TIMEOUT",
+                        "El motor se reinició por un cálculo que superó el tiempo máximo"));
+                    proc.kill();
+                }
             }, timeoutMs);
 
             this.pendientes.set(id, { resolve, reject, timer });
@@ -205,6 +215,7 @@ export class MotorRutas {
                 optimizar: orden.optimizar === true,
                 regresar: orden.regresarAlInicio === true,
                 fijar_final: orden.fijarFinal === true,
+                max_ajuste_m: orden.maxAjusteM ?? 0,
             }) + "\n");
         });
     }
@@ -237,9 +248,11 @@ export class MotorRutas {
         proc.stdin.on("error", () => {});
 
         proc.stdout.setEncoding("utf8");
-        proc.stdout.on("data", (chunk: string) => this.procesarSalida(chunk));
+        // Un proceso descartado (por timeout) puede seguir escribiendo: su salida no debe mezclarse
+        // con la del proceso nuevo
+        proc.stdout.on("data", (chunk: string) => { if (this.proc === proc) this.procesarSalida(chunk); });
         proc.stderr.setEncoding("utf8");
-        proc.stderr.on("data", (chunk: string) => this.bufferError += chunk);
+        proc.stderr.on("data", (chunk: string) => { if (this.proc === proc) this.bufferError += chunk; });
 
         proc.on("error", (e: Error) => this.terminar(proc, new ErrorRutaCraft(
             "MOTOR_NO_DISPONIBLE", "No se pudo ejecutar el motor: " + e.message)));

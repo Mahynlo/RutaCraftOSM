@@ -41,13 +41,11 @@
    - Comparación entre una zona rural (Mazatán - Villa Pesqueira) y una ciudad (Hermosillo).
    - Calidad de las instrucciones, ahorro al optimizar el orden e impacto de las calles de un solo sentido.
 
-6. [🗺️ Visualizador y Comparador Web Interactivo](./visualizacion_ruta.html)
-   - Herramienta visual basada en Leaflet con las rutas de los escenarios del benchmark (Mazatán y Hermosillo).
-   - Comparación superpuesta de la ruta ignorando y respetando los sentidos de las calles.
-   - Enlaces directos a un escenario: `visualizacion_ruta.html?escenario=hermosillo-2&modo=compare`.
-   - Simulación animada del recorrido con el aviso de cada instrucción.
-
-7. [▶ Demo en el navegador](./demo.html)
+6. [▶ Demo en el navegador](./demo.html)
+   - El motor WebAssembly en un Web Worker con el grafo de la ciudad de Hermosillo precargado.
+   - Paradas con un toque en el mapa, optimización del orden y regreso al inicio.
+   - Recorrido animado tipo GPS con el aviso de la próxima maniobra.
+   - Generación del grafo de la zona visible desde OpenStreetMap, sin servidor propio.
    - El motor WebAssembly calcula rutas entre las paradas que marques en el mapa, sin servidor.
    - Genera el grafo de la zona visible desde OpenStreetMap, también en el navegador.
 
@@ -58,8 +56,8 @@
 ```text
 RutaCraftOSM/
 ├── docs/                       # Documentación técnica completa y sitio web interactivo
-│   ├── css/ js/                # Estilos y lógica (docs, visualizador, landing, demo)
-│   ├── demo/                   # Copia del build para navegador y del grafo (npm run demo:web)
+│   ├── css/ js/                # Estilos y lógica (docs, landing, demo y su recorrido GPS)
+│   ├── demo/                   # Copia del build para navegador (npm run demo:web) y grafo de Hermosillo
 │   ├── 1_ARQUITECTURA_Y_MIGRACION.md
 │   ├── 2_GENERADOR_DE_GRAFOS.md
 │   ├── 3_MOTOR_CPP_RUTACRAFT.md
@@ -68,7 +66,6 @@ RutaCraftOSM/
 │   ├── benchmark.json          # Datos crudos del benchmark
 │   ├── index.html              # Portada y portal de documentación
 │   ├── doc.html                # Lector Markdown interactivo
-│   ├── visualizacion_ruta.html # Visualizador Leaflet y comparador de rutas
 │   ├── demo.html               # Demo del motor WebAssembly
 │   └── README.md               # Índice general
 │

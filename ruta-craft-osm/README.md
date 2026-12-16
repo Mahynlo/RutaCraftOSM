@@ -15,10 +15,10 @@ Genera rutas de múltiples puntos por calles reales, **sin conexión**, para Nod
 El paquete se publica en [GitHub Releases](https://github.com/Mahynlo/RutaCraftOSM/releases) (incluye los motores de Windows, Linux y macOS y el WebAssembly):
 
 ```powershell
-npm install https://github.com/Mahynlo/RutaCraftOSM/releases/download/v0.2.0/ruta-craft-osm-0.2.0.tgz
+npm install https://github.com/Mahynlo/RutaCraftOSM/releases/download/v0.2.1/ruta-craft-osm-0.2.1.tgz
 ```
 
-También puedes descargar el `.tgz` y usar `"ruta-craft-osm": "file:ruta/al/ruta-craft-osm-0.2.0.tgz"` en `package.json`. Requiere Node.js 18 o superior.
+También puedes descargar el `.tgz` y usar `"ruta-craft-osm": "file:ruta/al/ruta-craft-osm-0.2.1.tgz"` en `package.json`. Requiere Node.js 18 o superior.
 
 ## Uso
 
@@ -39,6 +39,8 @@ console.log(resultado.distancia_total_km, 'km');
 for (const paso of resultado.instrucciones) {
   console.log(`${paso.accion} en ${paso.calle} (${paso.distancia_m} m)`);
 }
+// Distancia entre paradas consecutivas; ruta.slice(t.inicio, t.fin + 1) es su trazo en el mapa
+resultado.tramos.forEach((t, k) => console.log(`Parada ${k} → ${k + 1}: ${t.distancia_m} m`));
 ```
 
 ### Motor persistente (recomendado en Electron)
@@ -78,6 +80,7 @@ Todas las promesas se rechazan con `ErrorRutaCraft`, que trae un `codigo` establ
 | `ENTRADA_INVALIDA` | Puntos fuera de rango, no numéricos u opciones incompatibles |
 | `GRAFO_INVALIDO` | El grafo no existe o el archivo está dañado |
 | `SIN_RUTA` | Algún tramo entre paradas no tiene camino posible |
+| `FUERA_DE_ZONA` | Una parada está más lejos del grafo que `maxAjusteM` (p. ej. una coordenada mal capturada) |
 | `TIMEOUT` | Se superó `timeoutMs` (por defecto 30 s) |
 | `PLATAFORMA_NO_SOPORTADA` | El paquete no incluye el motor para este sistema |
 | `MOTOR_NO_DISPONIBLE` | El motor no pudo ejecutarse o terminó inesperadamente |
@@ -105,6 +108,7 @@ try {
 | `saveCache` | ✔ | ✔ | `false` para leer el caché sin guardarlo. |
 | `timeoutMs` | ✔ | ✔ | Tiempo máximo por cálculo (por defecto 30000). |
 | `optimizar`, `regresarAlInicio`, `fijarFinal` | ✔ | (en `calcular`) | Orden de las paradas. |
+| `maxAjusteM` | ✔ | (en `calcular`) | Distancia máxima (m) de cada parada a la calle más cercana; más lejos se rechaza con `FUERA_DE_ZONA`. Sin valor no hay límite. El resultado trae `ajuste_m` con la distancia de cada parada. |
 
 ## Generar el grafo de tu zona
 

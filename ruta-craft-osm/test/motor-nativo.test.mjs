@@ -331,22 +331,24 @@ describe("errores", { skip: SIN_CLI }, () => {
     });
 });
 
+// Paradas dentro de Mazatán (la zona con más calles del grafo)
+const cercanos = [];
+for (let i = 0; i < G.osmIds.length; i++) {
+    const [la, lo] = coord(i);
+    if (Math.abs(la - 29.0) < 0.01 && Math.abs(lo + 110.14) < 0.01) cercanos.push([la, lo]);
+}
+const alAzar = (n, semilla) => {
+    const rnd = aleatorio(semilla);
+    return Array.from({ length: n }, () => cercanos[Math.floor(rnd() * cercanos.length)]);
+};
+// Peticiones en modo servidor que deben salir bien; devuelve sus resultados
+const pedir = (peticiones) => {
+    const r = servir(peticiones);
+    for (const x of r) assert.ok(x.ok, JSON.stringify(x));
+    return r.map((x) => x.resultado);
+};
+
 describe("optimización del orden", { skip: SIN_CLI }, () => {
-    // Paradas dentro de Mazatán (la zona con más calles del grafo)
-    const cercanos = [];
-    for (let i = 0; i < G.osmIds.length; i++) {
-        const [la, lo] = coord(i);
-        if (Math.abs(la - 29.0) < 0.01 && Math.abs(lo + 110.14) < 0.01) cercanos.push([la, lo]);
-    }
-    const alAzar = (n, semilla) => {
-        const rnd = aleatorio(semilla);
-        return Array.from({ length: n }, () => cercanos[Math.floor(rnd() * cercanos.length)]);
-    };
-    const pedir = (peticiones) => {
-        const r = servir(peticiones);
-        for (const x of r) assert.ok(x.ok, JSON.stringify(x));
-        return r.map((x) => x.resultado);
-    };
 
     test("orden válido y nunca peor que el recibido", () => {
         for (const [semilla, n] of [[1, 6], [2, 12], [3, 25]]) {
@@ -411,6 +413,42 @@ describe("optimización del orden", { skip: SIN_CLI }, () => {
     });
 });
 
+describe("distancia por tramo", { skip: SIN_CLI }, () => {
+    // Cada tramo une dos paradas consecutivas, sus rangos de `ruta` encadenan y suman la distancia total
+    const verificar = (r) => {
+        assert.equal(r.tramos.length, r.puntos_gps.length - 1);
+        let esperado = 0;
+        for (const t of r.tramos) {
+            assert.equal(t.inicio, esperado);
+            assert.ok(t.fin >= t.inicio);
+            assert.ok(Math.abs(t.distancia_m - largoPolilinea(r.ruta.slice(t.inicio, t.fin + 1))) <= 0.1);
+            esperado = t.fin;
+        }
+        assert.equal(esperado, r.ruta.length - 1);
+        const suma = r.tramos.reduce((a, t) => a + t.distancia_m, 0);
+        assert.ok(Math.abs(suma - r.distancia_total_m) <= 0.05 * r.tramos.length + 0.1, `suma ${suma}`);
+    };
+
+    test("en el orden de entrada, optimizado y regresando al inicio", () => {
+        const puntos = alAzar(12, 3);
+        const r = pedir([
+            { puntos },
+            { puntos, optimizar: true },
+            { puntos, optimizar: true, regresar: true },
+            { puntos: RUTA_MUNICIPAL },
+        ]);
+        for (const x of r) verificar(x);
+    });
+
+    test("paradas repetidas dan un tramo de 0 m; una sola parada, ningún tramo", () => {
+        const [r] = pedir([{ puntos: [TRES_PUNTOS[0], TRES_PUNTOS[0], TRES_PUNTOS[1]] }]);
+        verificar(r);
+        assert.equal(r.tramos[0].distancia_m, 0);
+        assert.equal(r.tramos[0].inicio, r.tramos[0].fin);
+        assert.deepEqual(calcularCli([TRES_PUNTOS[0]]).tramos, []);
+    });
+});
+
 describe("rendimiento", { skip: SIN_CLI }, () => {
     // Detecta regresiones graves (p. ej. un A* que se vuelva lineal). Márgenes ~50-100 veces los
     // tiempos medidos, porque los equipos de CI son lentos y variables.
@@ -420,5 +458,103 @@ describe("rendimiento", { skip: SIN_CLI }, () => {
         const total = performance.now() - inicio;
         assert.equal(r.length, 50);
         assert.ok(total < 4000, `50 rutas tardaron ${total.toFixed(0)} ms`);  // Hoy: ~40 ms
+    });
+});
+
+describe("robustez de la entrada y del caché", { skip: SIN_CLI }, () => {
+    const LEJOS = [19.4326, -99.1332];  // Ciudad de México: a ~1,000 km del grafo de ejemplo
+
+    test("cada parada reporta cuánto se movió para ajustarse al grafo (ajuste_m)", () => {
+        const d = calcularCli([...TRES_PUNTOS, LEJOS], ["--regresar"]);
+        assert.equal(d.ajuste_m.length, d.puntos_gps.length);
+        for (const m of d.ajuste_m.slice(0, 3)) assert.ok(m >= 0 && m < 200, `ajuste ${m}`);
+        assert.ok(d.ajuste_m[3] > 500_000, `ajuste ${d.ajuste_m[3]}`);
+        assert.equal(d.ajuste_m[4], d.ajuste_m[0]);  // Regresar repite el inicio
+    });
+
+    test("--max-ajuste rechaza una parada fuera de la zona (código 5)", () => {
+        const r = correr(["--grafo", GRAFO, "--sin-cache", "--max-ajuste", "500", "--puntos", JSON.stringify([...DOS_PUNTOS, LEJOS])]);
+        assert.equal(r.codigo, 5, r.stderr);
+        assert.match(r.stderr, /El punto 2 esta a \d+ m/);
+        assert.equal(calcularCli(TRES_PUNTOS, ["--max-ajuste", "500"]).puntos_gps.length, 3);
+        assert.equal(correr(["--grafo", GRAFO, "--sin-cache", "--max-ajuste", "abc", "--array", ...DOS_PUNTOS.flat().map(String)]).codigo, 2);
+    });
+
+    test("modo servidor: max_ajuste_m y puntos mal formados", () => {
+        const r = servir([
+            { puntos: [...DOS_PUNTOS, LEJOS], max_ajuste_m: 500 },
+            { puntos: [DOS_PUNTOS[0], ["x", 1], DOS_PUNTOS[1]], optimizar: true },
+            { puntos: [DOS_PUNTOS[0], [95, 0]] },
+            { puntos: "no es un array" },
+            { puntos: DOS_PUNTOS, max_ajuste_m: "500" },
+            { puntos: DOS_PUNTOS, max_ajuste_m: -1 },
+            { puntos: DOS_PUNTOS, max_ajuste_m: 500 },
+        ]);
+        assert.equal(r[0].codigo, "FUERA_DE_ZONA");
+        assert.match(r[1].error, /El punto 1 no es un par/);  // Antes se descartaba y "orden" quedaba corrido
+        assert.match(r[2].error, /El punto 1 esta fuera de rango/);
+        assert.deepEqual(r.slice(1, 6).map((x) => x.codigo), Array(5).fill("ENTRADA_INVALIDA"));
+        assert.ok(r[6].ok);
+    });
+
+    test("--array valida el rango de las coordenadas", () => {
+        const r = correr(["--grafo", GRAFO, "--sin-cache", "--array", "29.06", "-110.05", "95", "0"]);
+        assert.equal(r.codigo, 2);
+        assert.match(r.stderr, /fuera de rango/);
+    });
+
+    test("RCO2 con tabla de nombres o pesos inválidos se rechaza", (t) => {
+        const dir = tmpDir(t);
+        const datos = fs.readFileSync(GRAFO);
+        const n = datos.readUInt32LE(12), e = datos.readUInt32LE(16);
+        const inicioNombres = 32 + n * 24 + (n + 1) * 4 + e * 12;
+        const pesos = 32 + n * 24 + (n + 1) * 4 + e * 4;
+        const casos = {
+            // Posición creciente pero mayor que el tamaño de la tabla: antes leía fuera del archivo
+            "nombres_fuera.bin": (b) => b.writeUInt32LE(datos.readUInt32LE(24) + 100_000, inicioNombres + 4),
+            "peso_negativo.bin": (b) => b.writeFloatLE(-5, pesos),
+            "peso_nan.bin": (b) => b.writeFloatLE(NaN, pesos + 4),
+        };
+        for (const [nombre, alterar] of Object.entries(casos)) {
+            const b = Buffer.from(datos);
+            alterar(b);
+            const ruta = path.join(dir, nombre);
+            fs.writeFileSync(ruta, b);
+            const r = correr(["--grafo", ruta, "--sin-cache", "--puntos", JSON.stringify(TRES_PUNTOS)]);
+            assert.equal(r.codigo, 3, `${nombre}: ${r.stderr}`);
+        }
+    });
+
+    test("el caché se reemplaza completo y no deja archivos temporales", (t) => {
+        const dir = tmpDir(t);
+        const cache = path.join(dir, "cache.json");
+        for (const puntos of [DOS_PUNTOS, TRES_PUNTOS.slice(1)]) {
+            const r = correr(["--grafo", GRAFO, "--cache", cache, "--puntos", JSON.stringify(puntos)]);
+            assert.equal(r.codigo, 0, r.stderr);
+        }
+        assert.equal(Object.keys(JSON.parse(fs.readFileSync(cache, "utf8"))).length, 2);  // Se sobrescribió el existente
+        assert.deepEqual(fs.readdirSync(dir), ["cache.json"]);
+    });
+
+    test("procesos simultáneos con el mismo caché lo dejan válido", async (t) => {
+        const { spawn } = await import("node:child_process");
+        const cache = path.join(tmpDir(t), "cache.json");
+        const puntos = RUTA_MUNICIPAL.slice(0, 30);
+        const correrAsync = (i) => new Promise((resolve) => {
+            const p = spawn(CLI, ["--grafo", GRAFO, "--cache", cache, "--puntos", "-"]);
+            p.stdout.resume();
+            p.on("close", resolve);
+            p.stdin.end(JSON.stringify(puntos.slice(i, i + 10)));
+        });
+        const codigos = await Promise.all(Array.from({ length: 8 }, (_, i) => correrAsync(i)));
+        assert.ok(codigos.every((c) => c === 0), String(codigos));
+        assert.ok(Object.keys(JSON.parse(fs.readFileSync(cache, "utf8"))).length >= 9);  // JSON completo
+    });
+
+    test("--salida en una carpeta inexistente es un error", (t) => {
+        const r = correr(["--grafo", GRAFO, "--sin-cache", "--puntos", JSON.stringify(DOS_PUNTOS),
+            "--salida", path.join(tmpDir(t), "no", "existe", "salida.json")]);
+        assert.equal(r.codigo, 1);
+        assert.match(r.stderr, /No se pudo escribir/);
     });
 });

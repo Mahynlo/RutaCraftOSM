@@ -1,6 +1,5 @@
 // Corre el benchmark del motor (nativo y WebAssembly) sobre los grafos disponibles y guarda los
-// resultados en docs/benchmark.json, docs/5_RENDIMIENTO.md y docs/js/rutas_benchmark.js (las rutas
-// completas, para verlas en docs/visualizacion_ruta.html).
+// resultados en docs/benchmark.json y docs/5_RENDIMIENTO.md.
 //
 //     cmake --build RutaCraftOSM_c/build --target cli benchmark
 //     npm run build --prefix ruta-craft-osm          (incluye el motor WebAssembly si está compilado)
@@ -24,7 +23,6 @@ const CLI = path.join(RAIZ, "RutaCraftOSM_c", "bin", "cli" + EXE);
 const WEB = path.join(RAIZ, "ruta-craft-osm", "dist", "esm", "web", "index.js");
 const SALIDA = path.join(RAIZ, "docs", "benchmark.json");
 const SALIDA_MD = path.join(RAIZ, "docs", "5_RENDIMIENTO.md");
-const SALIDA_RUTAS = path.join(RAIZ, "docs", "js", "rutas_benchmark.js");
 const REPETICIONES = 5;
 
 const definiciones = JSON.parse(fs.readFileSync(path.join(DATOS, "benchmark_escenarios.json"), "utf8"));
@@ -39,7 +37,6 @@ const GRAFOS = [
     ["hermosillo", "Ciudad de Hermosillo", "normal", path.join(DATOS, "benchmark", "grafo_hermosillo.bin")],
     ["hermosillo", "Ciudad de Hermosillo (respetando sentidos)", "dirigido", path.join(DATOS, "benchmark", "grafo_hermosillo_dirigido.bin")],
 ];
-const ZONAS = { mazatan: "Mazatán - Villa Pesqueira", hermosillo: "Ciudad de Hermosillo" };
 
 const mediana = (v) => {
     const s = [...v].sort((a, b) => a - b);
@@ -104,8 +101,7 @@ async function main() {
     if (!web) console.log("⏭️  Sin motor WebAssembly compilado: se omiten sus tiempos");
 
     const resultados = [];
-    const rutas = new Map();  // "zona-índice" -> datos para el visualizador
-    for (const [clave, etiqueta, variante, grafo] of GRAFOS) {
+    for (const [clave, etiqueta, , grafo] of GRAFOS) {
         if (!fs.existsSync(grafo)) {
             console.log(`⏭️  ${etiqueta}: no existe ${path.relative(RAIZ, grafo)}, se omite`);
             continue;
@@ -142,17 +138,6 @@ async function main() {
                     };
                 }
             }
-            const id = `${clave}-${idx}`;
-            if (!rutas.has(id)) {
-                rutas.set(id, { id, zona: ZONAS[clave], nombre: definicion.nombre, puntos: definicion.puntos, variantes: {} });
-            }
-            rutas.get(id).variantes[variante] = {
-                distancia_km: ruta.distancia_total_km,
-                motor_persistente_ms: esc.total_ms,
-                calcular_ruta_ms: esc.proceso_cli_ms,
-                ruta: ruta.ruta.map(([la, lo]) => [redondear(la, 6), redondear(lo, 6)]),
-                instrucciones: ruta.instrucciones.map((i) => ({ accion: i.accion, calle: i.calle, distancia_m: i.distancia_m })),
-            };
         });
         resultados.push(datos);
         imprimir(datos);
@@ -161,10 +146,8 @@ async function main() {
     const meta = { fecha: new Date().toISOString().slice(0, 10), cpu: nombreCpu(), sistema: sistema() };
     fs.writeFileSync(SALIDA, JSON.stringify({ ...meta, grafos: resultados }, null, 2) + "\n");
     fs.writeFileSync(SALIDA_MD, generarMarkdown(meta, resultados));
-    fs.writeFileSync(SALIDA_RUTAS, "// Generado por RutaCraftOSM_c/bench/correr_benchmark.mjs; no editar a mano.\n" +
-        `const RUTAS_BENCHMARK = ${JSON.stringify({ ...meta, escenarios: [...rutas.values()] })};\n`);
     console.log();
-    for (const s of [SALIDA, SALIDA_MD, SALIDA_RUTAS]) console.log(`💾 ${path.relative(RAIZ, s)}`);
+    for (const s of [SALIDA, SALIDA_MD]) console.log(`💾 ${path.relative(RAIZ, s)}`);
 }
 
 function imprimir(d) {

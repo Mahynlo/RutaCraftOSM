@@ -11,6 +11,7 @@ enum class CodigoError {
     EntradaInvalida = 2,  // Opciones o puntos inválidos
     GrafoInvalido = 3,    // El grafo no existe o el archivo es inválido
     SinRuta = 4,          // Algún tramo no tiene camino posible
+    FueraDeZona = 5,      // Una parada queda más lejos del grafo que la distancia máxima de ajuste
 };
 
 inline const char* nombre_codigo(CodigoError codigo) {
@@ -18,6 +19,7 @@ inline const char* nombre_codigo(CodigoError codigo) {
         case CodigoError::EntradaInvalida: return "ENTRADA_INVALIDA";
         case CodigoError::GrafoInvalido: return "GRAFO_INVALIDO";
         case CodigoError::SinRuta: return "SIN_RUTA";
+        case CodigoError::FueraDeZona: return "FUERA_DE_ZONA";
         default: return "INTERNO";
     }
 }

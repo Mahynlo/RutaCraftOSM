@@ -134,7 +134,7 @@ Diferencia en distancia: 0.00 metros (0.000%)
 C++ genera más instrucciones (48 contra 44) porque, a diferencia del motor Python, lee los nombres de calle del grafo y separa los tramos cuando cambia la calle.
 
 > [!TIP]
-> El rendimiento actual del motor C++ (carga del grafo, motor persistente, ciudad de Hermosillo) está en **[5. Rendimiento del Motor C++](./5_RENDIMIENTO.md)**, y las rutas de esos escenarios se pueden ver en el **[Visualizador Web](./visualizacion_ruta.html)**.
+> El rendimiento actual del motor C++ (carga del grafo, motor persistente, ciudad de Hermosillo) está en **[5. Rendimiento del Motor C++](./5_RENDIMIENTO.md)**. En la **[demo en el navegador](./demo.html)** puedes calcular y recorrer rutas sobre el grafo de Hermosillo.
 
 ---
 
