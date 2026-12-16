@@ -20,6 +20,9 @@ export function validarEntrada(puntos, orden = {}) {
             return new ErrorRutaCraft("ENTRADA_INVALIDA", `El punto ${i} está fuera de rango: [${p[0]}, ${p[1]}]`);
         }
     }
+    if (orden.maxAjusteM !== undefined && !(Number.isFinite(orden.maxAjusteM) && orden.maxAjusteM >= 0)) {
+        return new ErrorRutaCraft("ENTRADA_INVALIDA", "maxAjusteM debe ser una distancia en metros mayor o igual a 0");
+    }
     if (orden.regresarAlInicio && orden.fijarFinal) {
         return new ErrorRutaCraft("ENTRADA_INVALIDA", "Las opciones regresarAlInicio y fijarFinal no se pueden combinar");
     }
