@@ -1,6 +1,10 @@
 # Cambios de ruta-craft-osm
 
-## Sin publicar
+## 0.2.1
+
+Compatible con 0.2.0: los campos nuevos del resultado se agregan sin cambiar los existentes. Revisa dos cosas al actualizar:
+entradas que antes se descartaban en silencio ahora fallan con `ENTRADA_INVALIDA`, y `CodigoErrorRuta` incluye `FUERA_DE_ZONA`
+(un `switch` que cubra todos los códigos debe contemplarlo).
 
 ### Nuevo
 - El resultado incluye `ajuste_m`: la distancia (m) de cada parada de `puntos_gps` al punto del grafo donde se ajustó. Sirve para detectar coordenadas mal capturadas.

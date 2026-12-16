@@ -155,7 +155,7 @@ node bench/correr_benchmark.mjs   # regenera docs/5_RENDIMIENTO.md y docs/benchm
 
 ```powershell
 # Desde RutaCraftOSM_c/
-./bin/cli --version   # p. ej. "ruta-craft-osm 0.2.0"
+./bin/cli --version   # p. ej. "ruta-craft-osm 0.2.1"
 
 $grafo = "..\RutaCraftOSM\grafos\grafo_mazatan_villapesqueira.bin"
 

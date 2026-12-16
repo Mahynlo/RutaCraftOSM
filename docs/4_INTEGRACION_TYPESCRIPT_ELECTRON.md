@@ -181,7 +181,7 @@ try {
 Desde [GitHub Releases](https://github.com/Mahynlo/RutaCraftOSM/releases), en la raíz de tu proyecto (Electron, Node o web):
 
 ```powershell
-npm install https://github.com/Mahynlo/RutaCraftOSM/releases/download/v0.2.0/ruta-craft-osm-0.2.0.tgz
+npm install https://github.com/Mahynlo/RutaCraftOSM/releases/download/v0.2.1/ruta-craft-osm-0.2.1.tgz
 ```
 
 El paquete ya trae los motores de Windows, Linux y macOS, el WebAssembly y el grafo de ejemplo.
@@ -283,7 +283,7 @@ const medidoresEnOrden = ruta.orden.map(i => medidores[i]);
 Con hasta 9 paradas el orden es el óptimo exacto; con más, una heurística (vecino más cercano + 2-opt + Or-opt) que nunca empeora el orden recibido. Una ruta de 50 paradas en toda la ciudad de Hermosillo se optimiza en ~0.1 s con el motor nativo (~0.5 s con WebAssembly). Detalles del algoritmo en [3. Motor C++](./3_MOTOR_CPP_RUTACRAFT.md#8-optimización-del-orden-de-las-paradas).
 
 > [!NOTE]
-> Los cambios de cada versión del paquete están en [`ruta-craft-osm/CHANGELOG.md`](https://github.com/Mahynlo/RutaCraftOSM/blob/main/ruta-craft-osm/CHANGELOG.md). Si vienes de 0.0.7, la versión 0.1.0 cambió el comportamiento (distancia corregida, errores tipados, instrucciones agrupadas por calle); 0.2.0 es compatible con 0.1.0.
+> Los cambios de cada versión del paquete están en [`ruta-craft-osm/CHANGELOG.md`](https://github.com/Mahynlo/RutaCraftOSM/blob/main/ruta-craft-osm/CHANGELOG.md). Si vienes de 0.0.7, la versión 0.1.0 cambió el comportamiento (distancia corregida, errores tipados, instrucciones agrupadas por calle); 0.2.0 es compatible con 0.1.0, y 0.2.1 con 0.2.0 (agrega `ajuste_m`, `tramos` y `maxAjusteM`, y rechaza entradas mal formadas que antes se descartaban).
 
 ---
 

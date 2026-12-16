@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.16)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Versión mínima de macOS")
 
 # La versión debe coincidir con ruta-craft-osm/package.json (lo verifican las pruebas y el release)
-project(RutaCraftOSM VERSION 0.2.0 LANGUAGES CXX)
+project(RutaCraftOSM VERSION 0.2.1 LANGUAGES CXX)
 
 # Binario estático en Windows (MinGW) y Linux: el ejecutable no depende de las DLL de MinGW ni de
 # la versión de glibc de la máquina donde se instala la app. macOS no admite binarios estáticos.

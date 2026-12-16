@@ -115,10 +115,10 @@ Cada versión se publica en [GitHub Releases](https://github.com/Mahynlo/RutaCra
 | Integrar el WebAssembly a mano | `ruta-craft-osm-wasm-<versión>.zip` (`motor.mjs` + `motor.wasm`) |
 
 ```powershell
-npm install https://github.com/Mahynlo/RutaCraftOSM/releases/download/v0.2.0/ruta-craft-osm-0.2.0.tgz
+npm install https://github.com/Mahynlo/RutaCraftOSM/releases/download/v0.2.1/ruta-craft-osm-0.2.1.tgz
 ```
 
-Requiere Node.js 18 o superior. En `package.json` queda como `"ruta-craft-osm": "https://github.com/Mahynlo/RutaCraftOSM/releases/download/v0.2.0/ruta-craft-osm-0.2.0.tgz"`.
+Requiere Node.js 18 o superior. En `package.json` queda como `"ruta-craft-osm": "https://github.com/Mahynlo/RutaCraftOSM/releases/download/v0.2.1/ruta-craft-osm-0.2.1.tgz"`.
 
 ---
 
