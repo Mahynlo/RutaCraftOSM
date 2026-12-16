@@ -146,7 +146,7 @@ cmake --build RutaCraftOSM_c/build-wasm
 El benchmark se compila aparte (no se distribuye) y se ejecuta con:
 ```powershell
 cmake --build build --config Release --target benchmark
-node bench/correr_benchmark.mjs   # regenera docs/5_RENDIMIENTO.md, docs/benchmark.json y las rutas del visualizador
+node bench/correr_benchmark.mjs   # regenera docs/5_RENDIMIENTO.md y docs/benchmark.json
 ```
 
 ---

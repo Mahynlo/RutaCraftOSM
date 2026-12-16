@@ -1,5 +1,9 @@
-// Copia el build para navegador (dist/esm) y el grafo incluido a docs/demo/, para la demo de
-// docs/demo.html en GitHub Pages. Correr después de `npm run build` (con el motor WebAssembly).
+// Copia el build para navegador (dist/esm) a docs/demo/lib, para la demo de docs/demo.html en GitHub
+// Pages. Correr después de `npm run build` (con el motor WebAssembly).
+//
+// El grafo precargado (docs/demo/grafo_hermosillo.bin) está versionado y no lo toca este script.
+// Para regenerarlo:
+//     node ruta-craft-osm/dist/cli.js generar --caja 28.97,-111.10,29.21,-110.86 --salida docs/demo/grafo_hermosillo.bin
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,6 +24,4 @@ for (const carpeta of ["comun", "generador", "web", "wasm"]) {
     });
 }
 fs.copyFileSync(path.join(esm, "package.json"), path.join(destino, "lib", "package.json"));
-fs.copyFileSync(path.join(paquete, "bin", "grafos", "grafo_mazatan_villapesqueira.bin"),
-    path.join(destino, "grafo_mazatan_villapesqueira.bin"));
 console.log(`✅ Demo lista en ${path.relative(process.cwd(), destino)}`);

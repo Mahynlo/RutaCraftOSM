@@ -98,7 +98,7 @@ RutaCraftOSM/
 ├── datos/                      # GeoJSON de la zona de ejemplo, ruta de prueba y escenarios del benchmark
 ├── RutaCraftOSM/               # 🐍 Versión original en Python (histórica, ya no se usa en el build)
 ├── Libretas/                   # 📓 Notebooks donde se pensó originalmente el proyecto
-├── docs/                       # 📚 Documentación, visualizador y demo en el navegador
+├── docs/                       # 📚 Documentación y demo en el navegador
 └── .github/workflows/         # 🤖 ci.yml (compila y prueba en Windows, Linux, macOS y WebAssembly) y release.yml
 ```
 
@@ -204,7 +204,7 @@ cmake --build RutaCraftOSM_c/build --config Release --target cli benchmark
 node RutaCraftOSM_c/bench/correr_benchmark.mjs
 ```
 
-Regenera [`docs/5_RENDIMIENTO.md`](./docs/5_RENDIMIENTO.md), `docs/benchmark.json` y las rutas del [visualizador](./docs/visualizacion_ruta.html). Los grafos de Hermosillo se generan antes con los comandos del encabezado de `correr_benchmark.mjs`.
+Regenera [`docs/5_RENDIMIENTO.md`](./docs/5_RENDIMIENTO.md) y `docs/benchmark.json`. Los grafos de Hermosillo se generan antes con los comandos del encabezado de `correr_benchmark.mjs`.
 
 ---
 
@@ -216,7 +216,7 @@ Para consultar la guía técnica completa, revisa la carpeta [`docs/`](./docs/RE
 * [⚙️ Motor de Rutas en C++ (`RutaCraftOSM_c`)](./docs/3_MOTOR_CPP_RUTACRAFT.md)
 * [📦 Integración TypeScript, Electron y Navegador](./docs/4_INTEGRACION_TYPESCRIPT_ELECTRON.md)
 * [⏱️ Rendimiento del Motor C++](./docs/5_RENDIMIENTO.md)
-* [🗺️ Visualizador de Rutas del Benchmark](https://mahynlo.github.io/RutaCraftOSM/visualizacion_ruta.html) · [▶ Demo en el navegador](https://mahynlo.github.io/RutaCraftOSM/demo.html)
+* [▶ Demo en el navegador](https://mahynlo.github.io/RutaCraftOSM/demo.html)
 
 También puedes leerla con diagramas y navegación por secciones en **[mahynlo.github.io/RutaCraftOSM](https://mahynlo.github.io/RutaCraftOSM/)**.
 
