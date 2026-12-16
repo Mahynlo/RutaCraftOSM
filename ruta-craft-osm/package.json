@@ -65,7 +65,7 @@
   "author": "Mahynlo (https://github.com/Mahynlo)",
   "license": "MIT",
   "devDependencies": {
-    "@types/node": "^24.0.4",
-    "typescript": "^5.8.3"
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
   }
 }
