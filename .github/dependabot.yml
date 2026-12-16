@@ -1,0 +1,19 @@
+# Mantiene al día las acciones (fijadas por commit en los workflows) y las dependencias de desarrollo
+# del paquete npm con un PR semanal agrupado por ecosistema.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      acciones:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /ruta-craft-osm
+    schedule:
+      interval: weekly
+    groups:
+      desarrollo:
+        dependency-type: development

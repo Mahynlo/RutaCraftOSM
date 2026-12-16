@@ -10,6 +10,10 @@ project(RutaCraftOSM VERSION 0.2.0 LANGUAGES CXX)
 # la versión de glibc de la máquina donde se instala la app. macOS no admite binarios estáticos.
 option(RUTACRAFT_ESTATICO "Enlazar el motor de forma estática (MinGW y Linux)" ON)
 
+# AddressSanitizer + UndefinedBehaviorSanitizer para el CI (GCC o Clang en Linux/macOS). No se
+# combina con RUTACRAFT_ESTATICO: los sanitizers necesitan enlazar sus bibliotecas dinámicamente.
+option(RUTACRAFT_SANITIZERS "Compilar el motor con AddressSanitizer y UBSan" OFF)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -79,7 +83,11 @@ foreach(target cli benchmark)
         set_property(TARGET ${target} PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
     else()
         target_compile_options(${target} PRIVATE -O3 -Wall)
-        if(RUTACRAFT_ESTATICO AND (MINGW OR CMAKE_SYSTEM_NAME STREQUAL "Linux"))
+        if(RUTACRAFT_SANITIZERS)
+            set(sanitizers -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+            target_compile_options(${target} PRIVATE ${sanitizers})
+            target_link_options(${target} PRIVATE ${sanitizers})
+        elseif(RUTACRAFT_ESTATICO AND (MINGW OR CMAKE_SYSTEM_NAME STREQUAL "Linux"))
             target_link_options(${target} PRIVATE -static)
         endif()
     endif()

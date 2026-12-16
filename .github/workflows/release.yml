@@ -28,7 +28,7 @@ jobs:
       base: ${{ steps.v.outputs.base }}
       prerelease: ${{ steps.v.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - id: v
         name: La etiqueta coincide con package.json, CMakeLists.txt y CHANGELOG
@@ -56,9 +56,9 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: artefactos
 
@@ -122,12 +122,15 @@ jobs:
     name: Publicar en npm (opcional)
     needs: [version, publicar]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # procedencia: npm enlaza el paquete con este workflow y este commit
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ruta-craft-osm-multiplataforma
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
@@ -143,4 +146,4 @@ jobs:
             echo "::notice::Sin secreto NPM_TOKEN: no se publica en npm (el paquete está en GitHub Releases)"
             exit 0
           fi
-          npm publish ./ruta-craft-osm-*.tgz --access public $([ "$PRERELEASE" = "true" ] && echo "--tag next")
+          npm publish ./ruta-craft-osm-*.tgz --access public --provenance $([ "$PRERELEASE" = "true" ] && echo "--tag next")
